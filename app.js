@@ -311,6 +311,14 @@
 
   /* ---------- fotos importadas (guardadas na base, um documento por elenco) ---------- */
   const fotosPorElenco = {};
+  // Uma imagem pode ter versão para o tema claro, guardada com a mesma chave seguida de "-claro".
+  const fotoDoTema = (fotos, k) => (document.documentElement.getAttribute("data-tema") === "claro" && fotos[k + "-claro"]) || fotos[k];
+  document.addEventListener("click", (ev) => {
+    if (!(ev.target.closest && ev.target.closest("[data-tema-alternar]"))) return;
+    setTimeout(() => document.querySelectorAll("img[data-foto]:not([hidden])").forEach((img) => {
+      const p = fotosPorElenco[img.dataset.doc]; if (p) p.then((fotos) => { if (fotos[img.dataset.foto + "-claro"]) img.src = fotoDoTema(fotos, img.dataset.foto); });
+    }), 0);
+  });
   function pintarFotos() {
     const pendentes = [...document.querySelectorAll("img[data-foto][hidden]")];
     for (const doc of new Set(pendentes.map((i) => i.dataset.doc))) {
@@ -319,7 +327,7 @@
       fotosPorElenco[doc].then((fotos) => {
         document.querySelectorAll("img[data-foto][hidden]").forEach((img) => {
           if (img.dataset.doc !== doc || !fotos[img.dataset.foto]) return;
-          img.src = fotos[img.dataset.foto]; img.hidden = false;
+          img.src = fotoDoTema(fotos, img.dataset.foto); img.hidden = false;
           const prox = img.nextElementSibling; if (prox && prox.classList.contains("sigla")) prox.remove();
         });
       });
