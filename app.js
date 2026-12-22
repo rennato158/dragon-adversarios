@@ -371,7 +371,7 @@
       oculto.value = sel.join("; ");
       const funcao = (caixa.querySelector('[data-campo="Função"]') || {}).value || "";
       resumo.textContent = sel.length ? lerCaracteristicas(oculto.value).map((x) => rotuloCaracteristica(x, funcao)).join(", ") : "Selecionar…";
-      resumo.classList.toggle("vazio", !sel.length);
+      resumo.classList.toggle("sem-selecao", !sel.length);
     };
     det.addEventListener("change", atualizar);
     const f = caixa.querySelector('[data-campo="Função"]'); if (f) f.addEventListener("change", atualizar);
