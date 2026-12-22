@@ -45,7 +45,7 @@
   function mostrarFaixa() {
     if (faixa || instalado() || fechado()) return;
     faixa = document.createElement("div"); faixa.className = "instalar-faixa"; faixa.setAttribute("role", "region"); faixa.setAttribute("aria-label", "Instalar o app");
-    faixa.innerHTML = '<img src="icone-180.png" alt="" width="40" height="40"><span class="instalar-txt"><b>Instale o DRAGON Adversários</b><span>' +
+    faixa.innerHTML = '<img src="icone-180.png" alt="" width="40" height="40"><span class="instalar-txt"><b>Instalar o app</b><span>' +
       (ios ? "No iPhone e iPad, direto na tela inicial." : "Abre em tela cheia, como um aplicativo.") + "</span></span>" +
       '<button type="button" class="botao" data-instalar>' + (convite ? "Instalar" : "Como instalar") + "</button>" +
       '<button type="button" class="instalar-fechar" data-instalar-fechar aria-label="Fechar">×</button>';

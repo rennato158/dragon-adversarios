@@ -410,3 +410,4 @@ body { -webkit-tap-highlight-color: transparent; }
   /* o iPhone amplia a página ao focar campos com letra menor que 16px */
   input, select, textarea { font-size: 16px !important; }
 }
+@media (max-width: 480px) { .instalar-txt span { display: none; } .instalar-txt b { font-size: 15px; } }
