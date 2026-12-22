@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="e"><path d="M146 92h220v176c0 70-48 116-110 140-62-24-110-70-110-140z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#0a0a0a"/>
+  <g clip-path="url(#e)">
+    <rect x="146" y="92" width="220" height="330" fill="#c8281a"/>
+    <rect x="190" y="92" width="44" height="330" fill="#0a0a0a"/>
+    <rect x="278" y="92" width="44" height="330" fill="#0a0a0a"/>
+    <rect x="146" y="92" width="220" height="62" fill="#ffffff"/>
+  </g>
+  <path d="M146 92h220v176c0 70-48 116-110 140-62-24-110-70-110-140z" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <text x="256" y="141" text-anchor="middle" font-family="'Arial Narrow', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="44" letter-spacing="3" fill="#0a0a0a">DRAGON</text>
+  <rect x="216" y="436" width="80" height="8" rx="4" fill="#c8281a"/>
+</svg>

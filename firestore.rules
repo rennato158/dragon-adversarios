@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null && request.auth.token.email in ['rennato158@gmail.com'];
+    }
+    function liberado() {
+      return request.auth != null
+        && request.auth.token.email in get(/databases/$(database)/documents/dragon/acesso).data.emails;
+    }
+    // publicado, fotos-<elenco> e fotos-escudos: leitura para quem está na lista de acesso; rascunho e acesso: só administrador
+    match /dragon/{doc} {
+      allow read: if admin() || (doc != 'acesso' && doc != 'rascunho' && liberado());
+      allow write: if admin();
+    }
+  }
+}
