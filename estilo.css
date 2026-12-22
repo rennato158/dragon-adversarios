@@ -356,3 +356,19 @@ dialog.confirmacao p { margin: 0 0 18px; line-height: 1.5; }
 .tabela-usuarios td { padding: 7px 8px; border-bottom: 1px solid var(--linha); color: var(--texto-2); }
 .tabela-usuarios tr.ja td { color: var(--suave); }
 .usuarios-previa-botoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+
+/* ---------- foto do usuário com recorte redondo ---------- */
+.avatar-foto { border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; }
+.avatar-foto img { object-position: center; }
+.avatar-foto:hover, .avatar-foto:focus-visible { outline: 2px solid var(--rubro); outline-offset: 2px; }
+.recorte-fundo { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; overflow: auto; }
+.recorte { width: min(380px, 100%); background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.recorte h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recorte canvas { width: 100%; max-width: 320px; aspect-ratio: 1; align-self: center; border-radius: 12px; cursor: grab; touch-action: none; }
+.recorte canvas:active { cursor: grabbing; }
+.recorte-dica { margin: 0; font-size: 13px; text-align: center; }
+.recorte-zoom { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--suave); }
+.recorte-zoom input { flex: 1; accent-color: var(--rubro); }
+.recorte-botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.recorte-fim { display: flex; gap: 8px; margin-left: auto; }
+.recorte .entrada-erro:empty { display: none; }

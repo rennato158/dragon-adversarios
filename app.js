@@ -755,17 +755,98 @@
   }
   function linhaUsuario(u, i) {
     const iniciaisU = iniciais(u.nome || u.email);
-    return '<div class="usuario"><span class="avatar">' + esc(iniciaisU) + '</span><span class="txt"><b>' + esc(u.nome || u.email) + "</b><span>" +
+    return '<div class="usuario">' + avatarUsuario(u.email, u.nome) + '<span class="txt"><b>' + esc(u.nome || u.email) + "</b><span>" +
       (u.funcao ? esc(u.funcao) + " · " : "") + (u.nome ? esc(u.email) + " · " : "") + "Liberado em " + esc(dataHora(u.convidadoEm)) + (u.situacao === "conta já existia" ? " · já tinha conta" : "") + "</span></span>" +
       '<span class="usuario-acoes"><button type="button" class="botao contorno mini" data-usuario-reenviar="' + i + '">Reenviar convite</button>' +
       '<button type="button" class="botao contorno mini perigo" data-usuario-remover="' + i + '">Remover</button></span></div>';
   }
   function desenharUsuarios() {
     const lista = $("#lista-usuarios"); if (!lista) return;
-    const admins = ((window.DRAGON_CONFIG || {}).ADMINS || []).map((e) => '<div class="usuario fixo"><span class="avatar">' + esc(iniciais(e)) + '</span><span class="txt"><b>' + esc(e) + "</b><span>Administrador · edita o app</span></span></div>").join("");
+    const admins = ((window.DRAGON_CONFIG || {}).ADMINS || []).map((e) => '<div class="usuario fixo">' + avatarUsuario(e, "") + '<span class="txt"><b>' + esc(e) + "</b><span>Administrador · edita o app</span></span></div>").join("");
     $("#total-usuarios").textContent = plural(usuariosAcesso.length, "usuário", "usuários");
     lista.innerHTML = admins + (usuariosAcesso.length ? usuariosAcesso.map(linhaUsuario).join("") : '<div class="vazio">Nenhum usuário liberado ainda.</div>');
   }
+  /* ---------- foto do usuário, com recorte redondo (guardadas em dragon/fotos-usuarios) ---------- */
+  let fotosUsuarios = {};
+  async function lerFotosUsuarios() {
+    try { const d = await DRAGON.lerDoc("fotos-usuarios", true); return d && d.fotos ? d : { fotos: {} }; }
+    catch (e) { if (e.codigo === "NOT_FOUND" || e.message === "Documento vazio.") return { fotos: {} }; throw e; }
+  }
+  const avatarUsuario = (email, nome) => {
+    const f = fotosUsuarios[DRAGON.normalizarEmail(email)];
+    return '<button type="button" class="avatar avatar-foto" data-usuario-foto="' + esc(email) + '" title="Incluir ou trocar a foto" aria-label="Foto de ' + esc(nome || email) + '">' +
+      (f ? '<img src="' + esc(f) + '" alt="">' : esc(iniciais(nome || email))) + "</button>";
+  };
+  function recorteUsuario(email, nome) {
+    const chave = DRAGON.normalizarEmail(email), L = 320, B = 4, c = { img: null, z: 1, x: 0, y: 0 };
+    const caixa = document.createElement("div"); caixa.className = "recorte-fundo";
+    caixa.innerHTML = '<div class="recorte" role="dialog" aria-modal="true" aria-label="Foto do usuário"><h3>Foto de ' + esc(nome || email) + "</h3>" +
+      '<canvas width="' + L + '" height="' + L + '" aria-label="Arraste para posicionar a imagem"></canvas>' +
+      '<p class="suave recorte-dica">Escolha uma imagem, arraste para posicionar e use o zoom.</p>' +
+      '<label class="recorte-zoom"><span>Zoom</span><input type="range" min="1" max="4" step="0.01" value="1" disabled></label>' +
+      '<input type="file" accept="image/*" hidden>' +
+      '<div class="recorte-botoes"><button type="button" class="botao contorno" data-r="escolher">Escolher imagem</button>' +
+      (fotosUsuarios[chave] ? '<button type="button" class="botao contorno perigo" data-r="remover">Remover foto</button>' : "") +
+      '<span class="recorte-fim"><button type="button" class="botao contorno" data-r="cancelar">Cancelar</button><button type="button" class="botao" data-r="salvar" disabled>Salvar</button></span></div>' +
+      '<p class="entrada-erro" role="alert"></p></div>';
+    document.body.appendChild(caixa);
+    const tela2 = caixa.querySelector("canvas"), ctx = tela2.getContext("2d"), zoom = caixa.querySelector('input[type="range"]'), arq = caixa.querySelector('input[type="file"]');
+    const erro = caixa.querySelector(".entrada-erro"), salvar = caixa.querySelector('[data-r="salvar"]');
+    // posição da imagem no quadro: sempre cobrindo o círculo inteiro
+    const medidas = () => {
+      const s = Math.max(L / c.img.width, L / c.img.height) * c.z, w = c.img.width * s, h = c.img.height * s;
+      c.x = Math.max(-(w - L) / 2, Math.min((w - L) / 2, c.x)); c.y = Math.max(-(h - L) / 2, Math.min((h - L) / 2, c.y));
+      return { w, h, dx: (L - w) / 2 + c.x, dy: (L - h) / 2 + c.y };
+    };
+    const desenhar = () => {
+      ctx.clearRect(0, 0, L, L); ctx.fillStyle = "#1b1b1b"; ctx.fillRect(0, 0, L, L);
+      if (c.img) { const m = medidas(); ctx.drawImage(c.img, m.dx, m.dy, m.w, m.h); }
+      ctx.beginPath(); ctx.rect(0, 0, L, L); ctx.arc(L / 2, L / 2, L / 2 - B, 0, Math.PI * 2, true); ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(L / 2, L / 2, L / 2 - B, 0, Math.PI * 2); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    };
+    const carregar = (src, nova) => {
+      const im = new Image();
+      im.onload = () => { c.img = im; c.z = 1; c.x = c.y = 0; zoom.value = 1; zoom.disabled = false; salvar.disabled = !nova; erro.textContent = ""; desenhar(); };
+      im.onerror = () => { erro.textContent = "Não foi possível ler essa imagem."; };
+      im.src = src;
+    };
+    const fechar = () => caixa.remove();
+    const mexeu = () => { salvar.disabled = !c.img; desenhar(); };
+    arq.onchange = () => { const f = arq.files && arq.files[0]; arq.value = ""; if (f) carregar(URL.createObjectURL(f), true); };
+    zoom.oninput = () => { c.z = Number(zoom.value); mexeu(); };
+    let pega = null;
+    tela2.onpointerdown = (ev) => { if (!c.img) return; pega = { x: ev.clientX, y: ev.clientY, ox: c.x, oy: c.y }; tela2.setPointerCapture(ev.pointerId); };
+    tela2.onpointermove = (ev) => { if (!pega) return; const k = L / tela2.getBoundingClientRect().width; c.x = pega.ox + (ev.clientX - pega.x) * k; c.y = pega.oy + (ev.clientY - pega.y) * k; mexeu(); };
+    tela2.onpointerup = tela2.onpointercancel = () => { pega = null; };
+    tela2.onwheel = (ev) => { if (!c.img) return; ev.preventDefault(); c.z = Math.max(1, Math.min(4, c.z - ev.deltaY * 0.002)); zoom.value = c.z; mexeu(); };
+    const gravar = async (dados, botao) => {
+      botao.disabled = true; erro.textContent = "";
+      try {
+        const doc = await lerFotosUsuarios();
+        if (dados) doc.fotos[chave] = dados; else delete doc.fotos[chave];
+        await DRAGON.gravarDoc("fotos-usuarios", doc); fotosUsuarios = doc.fotos; desenharUsuarios(); fechar(); aviso(dados ? "Foto salva." : "Foto removida.");
+      } catch (e) { erro.textContent = "Não foi possível salvar: " + e.message; botao.disabled = false; }
+    };
+    caixa.onclick = (ev) => {
+      if (ev.target === caixa) return fechar();
+      const b = ev.target.closest("[data-r]"); if (!b) return;
+      if (b.dataset.r === "escolher") arq.click();
+      else if (b.dataset.r === "cancelar") fechar();
+      else if (b.dataset.r === "remover") gravar("", b);
+      else if (b.dataset.r === "salvar" && c.img) {
+        const o = document.createElement("canvas"), T = 200, f = T / (L - 2 * B), m = medidas(), oc = o.getContext("2d"); o.width = o.height = T;
+        oc.fillStyle = "#fff"; oc.fillRect(0, 0, T, T); oc.imageSmoothingQuality = "high";
+        oc.drawImage(c.img, (m.dx - B) * f, (m.dy - B) * f, m.w * f, m.h * f);
+        gravar(o.toDataURL("image/jpeg", 0.85), b);
+      }
+    };
+    desenhar(); if (fotosUsuarios[chave]) carregar(fotosUsuarios[chave], false);
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest("[data-usuario-foto]"); if (!b || !ehAdmin()) return;
+    const email = b.dataset.usuarioFoto, u = usuariosAcesso.find((x) => x.email === email);
+    recorteUsuario(email, u ? u.nome : "");
+  });
   async function telaUsuarios() {
     tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Usuários</h1><small id="total-usuarios"></small></div>' +
       '<p class="suave usuarios-intro">Quem está nesta lista entra no app só para visualizar. A pessoa recebe um e-mail para criar a própria senha.</p>' +
@@ -785,7 +866,7 @@
     $("#usuarios-incluir-varios").onclick = () => incluirUsuarios(lerLinhasUsuarios($("#usuarios-lista").value), $("#usuarios-incluir-varios"));
     $("#usuarios-importar").onclick = () => $("#usuarios-arquivo").click();
     $("#usuarios-arquivo").onchange = (ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (f) importarPlanilhaUsuarios(f); };
-    try { usuariosAcesso = await DRAGON.lerAcesso(); desenharUsuarios(); }
+    try { usuariosAcesso = await DRAGON.lerAcesso(); fotosUsuarios = (await lerFotosUsuarios()).fotos; desenharUsuarios(); }
     catch (e) { $("#lista-usuarios").innerHTML = '<div class="vazio">Não foi possível ler a lista: ' + esc(e.message) + "</div>"; }
   }
   async function incluirUsuarios(novos, botao) {
