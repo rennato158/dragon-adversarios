@@ -372,3 +372,9 @@ dialog.confirmacao p { margin: 0 0 18px; line-height: 1.5; }
 .recorte-botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .recorte-fim { display: flex; gap: 8px; margin-left: auto; }
 .recorte .entrada-erro:empty { display: none; }
+
+/* ---------- foto da conta na barra superior ---------- */
+.topo .conta-foto { width: 34px; height: 34px; margin: 0 5px; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.topo .conta-foto img { object-position: center; }
+.topo .conta-foto.fixa { cursor: default; }
+.topo .conta-foto:not(.fixa):hover, .topo .conta-foto:focus-visible { outline: 2px solid var(--rubro); outline-offset: 2px; }

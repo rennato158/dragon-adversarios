@@ -772,6 +772,21 @@
     try { const d = await DRAGON.lerDoc("fotos-usuarios", true); return d && d.fotos ? d : { fotos: {} }; }
     catch (e) { if (e.codigo === "NOT_FOUND" || e.message === "Documento vazio.") return { fotos: {} }; throw e; }
   }
+  // Foto (ou iniciais) da conta que entrou, na barra superior. Quem administra pode clicar para trocar a própria foto.
+  async function pintarConta() {
+    const b = $("#conta-foto"), s = DRAGON.conectado() && DRAGON.sessao();
+    if (!b) return;
+    if (!s || !s.email) { b.hidden = true; return; }
+    const email = DRAGON.normalizarEmail(s.email);
+    const mostrar = (f) => {
+      b.innerHTML = f ? '<img src="' + esc(f) + '" alt="">' : esc(iniciais(email));
+      b.title = email + (ehAdmin() ? " · clique para trocar a foto" : ""); b.setAttribute("aria-label", "Conta " + email);
+      if (ehAdmin()) b.dataset.usuarioFoto = email; else delete b.dataset.usuarioFoto;
+      b.classList.toggle("fixa", !ehAdmin()); b.hidden = false;
+    };
+    mostrar(fotosUsuarios[email]);
+    try { fotosUsuarios = (await lerFotosUsuarios()).fotos; mostrar(fotosUsuarios[email]); } catch (e) { /* fica com as iniciais */ }
+  }
   const avatarUsuario = (email, nome) => {
     const f = fotosUsuarios[DRAGON.normalizarEmail(email)];
     return '<button type="button" class="avatar avatar-foto" data-usuario-foto="' + esc(email) + '" title="Incluir ou trocar a foto" aria-label="Foto de ' + esc(nome || email) + '">' +
@@ -824,7 +839,7 @@
       try {
         const doc = await lerFotosUsuarios();
         if (dados) doc.fotos[chave] = dados; else delete doc.fotos[chave];
-        await DRAGON.gravarDoc("fotos-usuarios", doc); fotosUsuarios = doc.fotos; desenharUsuarios(); fechar(); aviso(dados ? "Foto salva." : "Foto removida.");
+        await DRAGON.gravarDoc("fotos-usuarios", doc); fotosUsuarios = doc.fotos; desenharUsuarios(); pintarConta(); fechar(); aviso(dados ? "Foto salva." : "Foto removida.");
       } catch (e) { erro.textContent = "Não foi possível salvar: " + e.message; botao.disabled = false; }
     };
     caixa.onclick = (ev) => {
@@ -1051,6 +1066,7 @@
     document.body.classList.remove("bloqueado");
     $("#entrada").hidden = true;
     $("#sair").hidden = !(DRAGON.conectado() && DRAGON.sessao());
+    pintarConta();
     rota();
     atualizar(false);
   }
@@ -1075,7 +1091,7 @@
 });
 $("#sair").addEventListener("click", async () => {
     if (!(await DRAGON.confirmar("Sair da conta neste aparelho?", "Sair"))) return;
-    DRAGON.sair(); document.body.classList.add("bloqueado"); tela.innerHTML = ""; $("#sair").hidden = true; pedirLogin();
+    DRAGON.sair(); document.body.classList.add("bloqueado"); tela.innerHTML = ""; $("#sair").hidden = true; $("#conta-foto").hidden = true; pedirLogin();
   });
   (function abertura() {
     const DURACAO = 3000, inicio = performance.now(), barra = $("#abertura-progresso"), pct = $("#abertura-pct"), caixa = $("#abertura");
