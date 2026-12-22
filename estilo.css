@@ -429,3 +429,9 @@ body { -webkit-tap-highlight-color: transparent; }
 .caract-ficha > span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); margin-bottom: 6px; }
 .caract-ficha > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .caract-ficha b { font-weight: 600; font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--rubro-fundo); color: var(--rubro-claro); border: 1px solid color-mix(in srgb, var(--rubro) 35%, transparent); }
+
+/* ---------- ficha: quatro cartões com ícone (idade, estatura, pé dominante, característica) ---------- */
+.tres.quatro { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 560px) { .tres.quatro { grid-template-columns: repeat(4, 1fr); } }
+.dado-icone { display: block; width: 24px; height: 24px; margin: 2px auto 3px; fill: none; stroke: var(--rubro-claro); stroke-width: 1.500; stroke-linecap: round; stroke-linejoin: round; }
+.tres .dado-caract b { display: block; font-size: 13px; line-height: 1.250; overflow-wrap: anywhere; }

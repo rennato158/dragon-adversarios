@@ -195,13 +195,19 @@
     const pontos = bloco("Pontos fortes", a.forte, "forte") + bloco("Pontos vulneráveis", a.vulneravel, "fraco");
     const textos = bloco("Características individuais", a.analise) + (pontos ? '<div class="pontos">' + pontos + "</div>" : "");
     const conteudo = video + (textos || '<div class="sem-analise">Análise individual ainda não cadastrada.' + (ehAdmin() ? ' <button class="link" data-editar="Análise Individual">Cadastrar agora</button>' : "") + "</div>");
-    const dado = (r, val) => "<div><span>" + r + "</span><b>" + esc(val || "—") + "</b></div>";
+    const IC_DADO = {
+      idade: '<circle cx="12" cy="4.500" r="2.500"/><path d="M9.500 21v-5.500H8.500V12a3.500 3.500 0 0 1 7 0v3.500h-1V21M12 15.500V21"/>',
+      estatura: '<circle cx="8" cy="5" r="2.300"/><path d="M5.800 21v-5H5v-3a3 3 0 0 1 6 0v3h-.800v5M8 16v5M17 3v18M17 3h3M17 7.500h2M17 12h3M17 16.500h2M17 21h3"/>',
+      pe: '<path d="M8 14a4 4 0 0 1 8 0v3.500a4 4 0 0 1-8 0z"/><circle cx="7.600" cy="8.600" r="1"/><circle cx="10.500" cy="6.800" r="1.100"/><circle cx="13.500" cy="6.800" r="1.100"/><circle cx="16.400" cy="8.600" r="1"/>',
+      caract: '<circle cx="13.500" cy="4" r="2"/><path d="M13 7.500l-1.500 6 3 2.500V21M11.500 13.500L8.500 15l-1 3M8.500 10l4.500-2.500 4 2.500"/><circle cx="6" cy="20.300" r="1.700"/>',
+    };
+    const dado = (r, val, ic, extra) => '<div' + (extra ? ' class="' + extra + '"' : "") + '><svg class="dado-icone" viewBox="0 0 24 24" aria-hidden="true">' + IC_DADO[ic] + "</svg><span>" + r + "</span><b>" + esc(val || "—") + "</b></div>";
     const acoes = (ogol ? '<a class="botao contorno mini" target="_blank" rel="noopener" href="' + esc(ogol.externo) + '">' + IC_LINK + "Histórico</a>" : "") +
       (ehAdmin() ? '<button class="botao contorno mini editar-atleta" data-editar="Atleta" title="Editar atleta">' + IC_LAPIS + "Editar</button>" : "");
     return '<div class="ficha-topo">' + avatar(a, 400) + '<div class="ficha-id"><h2 class="titulo">' + esc(a.nome) + '</h2><p><span class="etiqueta">' + esc(a.funcao) + "</span><span>" + esc(equipe.nome) + "</span></p>" +
       (acoes ? '<div class="ficha-acoes">' + acoes + "</div>" : "") + "</div></div>" +
-      '<div class="tres">' + dado("Idade", a.idade ? a.idade + " anos" : "") + dado("Estatura", a.estatura) + dado("Pé dominante", a.pe) + "</div>" +
-      (a.caracteristicas ? '<div class="caract-ficha"><span>Características</span><div>' + lerCaracteristicas(a.caracteristicas).map((x) => "<b>" + esc(rotuloCaracteristica(x, a.funcao)) + "</b>").join("") + "</div></div>" : "") +
+      '<div class="tres quatro">' + dado("Idade", a.idade ? a.idade + " anos" : "", "idade") + dado("Estatura", a.estatura, "estatura") + dado("Pé dominante", a.pe, "pe") +
+        dado("Característica", lerCaracteristicas(a.caracteristicas).map((x) => rotuloCaracteristica(x, a.funcao)).join(" · "), "caract", "dado-caract") + "</div>" +
       conteudo;
   }
 
