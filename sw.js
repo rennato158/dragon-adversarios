@@ -1,7 +1,7 @@
 /* Guarda o app no aparelho para abrir sem internet.
    Rede primeiro, sempre conferindo se há versão nova; a cópia guardada só é usada sem internet. */
-const CACHE = "dragon-v1";
-const ARQUIVOS = ["./", "index.html", "estilo.css", "app.js", "nucleo.js", "tema.js", "config.js", "icone.svg", "logo-dragon.png", "manifest.webmanifest"];
+const CACHE = "dragon-v2";
+const ARQUIVOS = ["./", "index.html", "estilo.css", "app.js", "nucleo.js", "tema.js", "config.js", "icone.svg", "logo-dragon.png", "logo-dragon-claro.png", "manifest.webmanifest"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });

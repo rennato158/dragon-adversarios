@@ -215,19 +215,23 @@ body.bloqueado .topo, body.bloqueado main { visibility: hidden; }
 }
 .abertura { transition: opacity 0.35s; }
 .abertura.saindo { opacity: 0; }
-.abertura-logo { width: min(150px, 40vw); height: auto; margin-bottom: 26px; }
+.abertura-logo { width: min(340px, 78vw); height: auto; margin-bottom: 0; }
+.abertura-logo.logo-claro { display: none; mix-blend-mode: multiply; }
+.abertura-logo.logo-escuro { mix-blend-mode: lighten; }
+html[data-tema="claro"] .abertura-logo.logo-escuro { display: none; }
+html[data-tema="claro"] .abertura-logo.logo-claro { display: block; }
 .abertura-titulo { font-family: var(--marca); font-weight: 800; line-height: 0.92; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; }
 .abertura-titulo span { color: var(--texto); font-size: clamp(44px, 13vw, 64px); letter-spacing: 0.01em; }
 .abertura-titulo b { color: var(--rubro); font-weight: 800; font-size: clamp(50px, 15.5vw, 92px); letter-spacing: 0.01em; }
 .abertura-titulo i { display: block; width: clamp(110px, 32vw, 150px); height: 6px; border-radius: 6px; background: var(--rubro); margin-top: 18px; }
 .abertura-titulo.pequeno span { font-size: 34px; } .abertura-titulo.pequeno b { font-size: 44px; } .abertura-titulo.pequeno i { width: 84px; height: 4px; margin-top: 12px; }
-.abertura-sub { margin: 30px 0 0; font-family: "Saira Condensed", "Arial Narrow", sans-serif; font-weight: 600; font-size: clamp(13px, 3.6vw, 18px); letter-spacing: 0.22em; text-transform: uppercase; color: var(--suave); text-wrap: balance; }
+.abertura-sub { margin: 10px 0 0; font-family: "Saira Condensed", "Arial Narrow", sans-serif; font-weight: 600; font-size: clamp(13px, 3.6vw, 18px); letter-spacing: 0.22em; text-transform: uppercase; color: var(--suave); text-wrap: balance; }
 .abertura-barra { width: min(280px, 70vw); height: 3px; border-radius: 3px; background: var(--painel-2); margin-top: 34px; overflow: hidden; }
 .abertura-barra i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--rubro), var(--rubro-claro)); }
 .abertura-pct { margin: 10px 0 0; font-family: "Saira Condensed", sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.14em; color: var(--suave); font-variant-numeric: tabular-nums; }
 .entrada { overflow-y: auto; justify-content: flex-start; }
 .entrada form { width: min(360px, 100%); margin: auto; display: flex; flex-direction: column; align-items: stretch; }
-.entrada .abertura-logo { width: 110px; margin: 0 auto 18px; }
+.entrada .abertura-logo { width: min(230px, 62vw); margin: 0 auto 8px; }
 .entrada .abertura-titulo { margin-bottom: 26px; }
 .entrada label { text-align: left; font-size: 13px; color: var(--suave); margin: 12px 0 6px; }
 .entrada input { height: 50px; border-radius: 12px; border: 1px solid var(--linha); background: var(--painel); color: var(--texto); font: inherit; font-size: 16px; padding: 0 14px; }
