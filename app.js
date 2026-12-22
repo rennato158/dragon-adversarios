@@ -4,7 +4,7 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const tela = $("#tela");
   let dados = DRAGON.normalizar(DRAGON.pacoteLocal());
-  const estado = { equipeNaTela: "", filtro: "", atleta: null, equipe: null };
+  const estado = { equipeNaTela: "", filtro: "", sub23: false, atleta: null, equipe: null };
   const ehAdmin = () => { const s = DRAGON.sessao(); const lista = ((window.DRAGON_CONFIG || {}).ADMINS || []).map((x) => String(x).toLowerCase()); return !!s && lista.includes(String(s.email || "").toLowerCase()); };
   const IC_LAPIS = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
   const IC_BUSCA_G = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
@@ -151,7 +151,7 @@
     const sub23 = lista.filter((a) => a.idade && a.idade < 23).length; // atletas com até 22 anos
     const item = (v, r) => "<div><b>" + v + "</b><span>" + r + "</span></div>";
     return '<div class="numeros">' + item(lista.length, "Atletas") + item(idade ? idade.toFixed(1).replace(".", ",") : "—", "Idade média") +
-      item(alt ? (alt / 100).toFixed(2).replace(".", ",") : "—", "Altura média") + item(sub23, "Sub-23") + "</div>";
+      item(alt ? (alt / 100).toFixed(2).replace(".", ",") : "—", "Altura média") + (sub23 ? '<button type="button" class="filtro-sub23" data-sub23 aria-pressed="' + (estado.sub23 ? "true" : "false") + '" title="Mostrar só os atletas sub-23"><b>' + sub23 + "</b><span>Sub-23</span></button>" : item(sub23, "Sub-23")) + "</div>";
   }
 
   // Título da seção no plural: Goleiros, Laterais, Zagueiros, Volantes, Meias, Extremos, Atacantes…
@@ -160,10 +160,12 @@
     const grupos = [];
     for (const a of lista) {
       if (estado.filtro && a.funcao !== estado.filtro) continue;
+      if (estado.sub23 && !(a.idade && a.idade < 23)) continue;
       let g = grupos.find((x) => x.nome === a.funcao);
       if (!g) grupos.push((g = { nome: a.funcao, itens: [] }));
       g.itens.push(a);
     }
+    if (!grupos.length && lista.length) return '<div class="vazio">Nenhum atleta com esse filtro.</div>';
     return grupos.map((g) => '<h3 class="secao">' + esc(plural_funcao(g.nome)) + "<span>" + g.itens.length + '</span></h3><div class="lista">' + g.itens.map((a) => {
       const marcas = (a.video ? IC_VIDEO : "") + (a.analise || a.forte || a.vulneravel ? IC_TEXTO : "");
       return '<a class="atleta" href="#/e/' + encodeURIComponent(equipe.id) + "/" + encodeURIComponent(a.id) + '"' + (a.id === atletaId ? ' aria-current="true"' : "") + ">" +
@@ -218,7 +220,7 @@
       if (a && window.matchMedia("(max-width: 899px)").matches) window.scrollTo(0, 0);
       return;
     }
-    estado.equipeNaTela = equipeId; estado.filtro = "";
+    estado.equipeNaTela = equipeId; estado.filtro = ""; estado.sub23 = false;
     const rel = midia(equipe.relatorio), pre = midia(equipe.preJogo);
     const acao = (m, rotulo, icone, principal) => !m ? "" : m.embed
       ? '<button class="botao' + (principal ? "" : " contorno") + '" data-abrir="' + esc(m.embed) + '" data-externo="' + esc(m.externo) + '" data-titulo="' + esc(rotulo + " — " + equipe.nome) + '">' + icone + rotulo + "</button>"
@@ -938,6 +940,14 @@
     if (el.dataset.abrir) abrirJanela(el.dataset.abrir, el.dataset.externo, el.dataset.titulo);
     else if (el.dataset.tocar) el.parentElement.innerHTML = '<iframe src="' + esc(el.dataset.tocar) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>';
     else if (el.hasAttribute("data-fechar")) fecharCamadas();
+  });
+  tela.addEventListener("click", (ev) => {
+    const bt = ev.target.closest && ev.target.closest("[data-sub23]");
+    if (!bt) return;
+    estado.sub23 = !estado.sub23; bt.setAttribute("aria-pressed", estado.sub23 ? "true" : "false");
+    const partes = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+    const equipe = dados.equipes.find((e) => e.id === partes[1]);
+    if (equipe) { $("#elenco").innerHTML = htmlElenco(equipe, atletasDa(equipe), partes[2] || ""); pintarFotos(); }
   });
   tela.addEventListener("change", (ev) => {
     if (ev.target.id !== "filtro-funcao") return;
