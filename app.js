@@ -52,7 +52,7 @@
   function telaInicio() {
     const cartoes = dados.competicoes.map((c) => {
       const n = dados.equipes.filter((e) => e.competicaoId === c.id).length;
-      return '<a class="cartao" href="#/c/' + encodeURIComponent(c.id) + '"><span class="arte">' + arte(c.imagem, c.nome, 400) + "</span><strong>" + esc(c.nome) + "</strong><small>" + (n ? plural(n, "equipe", "equipes") : "Sem equipes") + "</small></a>";
+      return '<a class="cartao" href="#/c/' + encodeURIComponent(c.id) + '">' + (ehAdmin() ? '<span class="cartao-x" role="button" tabindex="0" data-acao="excluir-competicao" data-id="' + esc(c.id) + '" aria-label="Excluir ' + esc(c.nome) + '" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>' : "") + '<span class="arte">' + arte(c.imagem, c.nome, 400) + "</span><strong>" + esc(c.nome) + "</strong><small>" + (n ? plural(n, "equipe", "equipes") : "Sem equipes") + "</small></a>";
     }).join("");
     tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Competições</h1>' + (ehAdmin() ? '<span class="cabecalho-lado"><a class="botao contorno mini" href="#/visualizacoes">' + IC_VISTAS + 'Visualizações</a><a class="botao contorno mini" href="#/usuarios">' + IC_USUARIOS + 'Usuários</a><button type="button" class="botao contorno mini" data-acao="incluir-competicao">' + IC_MAIS + "Incluir competição</button></span>" : "") + "</div>" +
       (cartoes ? '<div class="grade">' + cartoes + "</div>" : '<div class="vazio">' + (estado.carregando ? "Carregando dados…" : "Nenhuma competição cadastrada ainda.") + "</div>");
@@ -64,7 +64,7 @@
     const equipes = dados.equipes.filter((e) => e.competicaoId === id);
     const cartoes = equipes.map((e) => {
       const n = atletasDa(e).length;
-      return '<a class="cartao" data-equipe="' + esc(e.id) + '" href="#/e/' + encodeURIComponent(e.id) + '"><span class="arte">' + arte(e.imagem, e.nome, 200) + "</span><strong>" + esc(e.nome) + "</strong>" + (n ? "<small>" + plural(n, "atleta", "atletas") + "</small>" : "") + "</a>";
+      return '<a class="cartao" data-equipe="' + esc(e.id) + '" href="#/e/' + encodeURIComponent(e.id) + '">' + (ehAdmin() ? '<span class="cartao-x" role="button" tabindex="0" data-acao="excluir-equipe" data-id="' + esc(e.id) + '" aria-label="Excluir ' + esc(e.nome) + '" title="Excluir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>' : "") + '<span class="arte">' + arte(e.imagem, e.nome, 200) + "</span><strong>" + esc(e.nome) + "</strong>" + (n ? "<small>" + plural(n, "atleta", "atletas") + "</small>" : "") + "</a>";
     }).join("");
     const organizar = ehAdmin() && equipes.length > 1
       ? '<button class="botao contorno organizar" id="organizar" type="button">' + IC_MOVER + "<span>Organizar</span></button>" : "";
@@ -708,6 +708,45 @@
     const chaves = valores.filter((v) => /^escudo:/.test(v || "")).map((v) => v.slice(7)); if (!chaves.length) return;
     try { const f = await DRAGON.lerDoc("fotos-escudos", true); chaves.forEach((k) => delete (f.fotos || {})[k]); await DRAGON.gravarDoc("fotos-escudos", f); delete fotosPorElenco["fotos-escudos"]; } catch (e) {}
   }
+  async function excluirCompeticao(c) {
+    const linha = aba(DRAGON.pacoteLocal(), "CAMPEONATOS").find((l) => DRAGON.slug(nomeComp(l)) === c.id) || {};
+    const nEquipes = dados.equipes.filter((e) => e.competicaoId === c.id).length;
+    const nAtletas = dados.atletas.filter((a) => dados.equipes.some((e) => e.competicaoId === c.id && e.elencoChave === a.equipeChave)).length;
+    if (!(await DRAGON.confirmar("Excluir a competição " + c.nome + "? Saem também " + plural(nEquipes, "equipe", "equipes") + " e os elencos delas (até " + plural(nAtletas, "atleta", "atletas") + "). Não dá para desfazer.", "Excluir"))) return false;
+    const imagens = [linha["Imagem Competições"]].concat(aba(DRAGON.pacoteLocal(), "EQUIPES").filter((l) => DRAGON.slug(compDaEquipe(l)) === c.id).map((l) => l["Time Imagem"]));
+    await mudarBase((p) => {
+      p.abas["CAMPEONATOS"] = aba(p, "CAMPEONATOS").filter((l) => DRAGON.slug(nomeComp(l)) !== c.id);
+      tirarEquipes(p, (l) => DRAGON.slug(compDaEquipe(l)) === c.id);
+    });
+    await apagarEscudos(imagens);
+    if (location.hash.replace(/^#\/?/, "")) ir("#/"); else redesenhar();
+    aviso("Competição " + c.nome + " excluída.");
+    return true;
+  }
+  async function excluirEquipe(comp, e) {
+    const linha = aba(DRAGON.pacoteLocal(), "EQUIPES").find((l) => DRAGON.slug(compDaEquipe(l)) === e.competicaoId && DRAGON.slug(nomeTime(l)) === DRAGON.slug(e.nome)) || {};
+    const n = dados.atletas.filter((a) => a.equipeChave === e.elencoChave).length;
+    const compartilhado = dados.equipes.some((x) => x.id !== e.id && x.elencoChave === e.elencoChave);
+    if (!(await DRAGON.confirmar("Excluir " + e.nome + " de " + comp.nome + "?" + (n && !compartilhado ? " Sai também o elenco (" + plural(n, "atleta", "atletas") + ")." : "") + " Não dá para desfazer.", "Excluir"))) return false;
+    await mudarBase((p) => { tirarEquipes(p, (l) => DRAGON.slug(compDaEquipe(l)) === e.competicaoId && DRAGON.slug(nomeTime(l)) === DRAGON.slug(e.nome)); });
+    await apagarEscudos([linha["Time Imagem"]]);
+    const destino = "#/c/" + encodeURIComponent(comp.id);
+    if (location.hash !== destino) ir(destino); else redesenhar();
+    aviso(e.nome + " excluída de " + comp.nome + ".");
+    return true;
+  }
+  // X do cartão: não segue o link do cartão; Enter ou espaço também acionam.
+  document.addEventListener("click", (ev) => { if (ev.target.closest && ev.target.closest(".cartao-x")) ev.preventDefault(); }, true);
+  document.addEventListener("keydown", (ev) => {
+    const b = ev.target.closest && ev.target.closest(".cartao-x");
+    if (b && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); ev.stopPropagation(); b.click(); }
+  }, true);
+  async function excluirPeloCartao(acao, id) {
+    try {
+      if (acao === "excluir-competicao") { const c = dados.competicoes.find((x) => x.id === id); if (c) await excluirCompeticao(c); }
+      else { const e = dados.equipes.find((x) => x.id === id); if (e) await excluirEquipe(dados.competicoes.find((c) => c.id === e.competicaoId) || { id: e.competicaoId, nome: e.competicao }, e); }
+    } catch (e) { aviso(e.message === "Failed to fetch" ? "Sem internet. Nada foi excluído." : "Não foi possível excluir: " + e.message); }
+  }
   function formCompeticao(c) {
     const linha = c ? (aba(DRAGON.pacoteLocal(), "CAMPEONATOS").find((l) => DRAGON.slug(nomeComp(l)) === c.id) || {}) : {};
     const nEquipes = c ? dados.equipes.filter((e) => e.competicaoId === c.id).length : 0;
@@ -735,18 +774,7 @@
         aviso(c ? "Competição atualizada e publicada." : "Competição incluída. Agora inclua as equipes.");
       },
       rotuloExcluir: "Excluir competição",
-      excluir: c && (async () => {
-        const nAtletas = dados.atletas.filter((a) => dados.equipes.some((e) => e.competicaoId === c.id && e.elencoChave === a.equipeChave)).length;
-        if (!(await DRAGON.confirmar("Excluir a competição " + c.nome + "? Saem também " + plural(nEquipes, "equipe", "equipes") + " e os elencos delas (até " + plural(nAtletas, "atleta", "atletas") + "). Não dá para desfazer.", "Excluir"))) return false;
-        const imagens = [linha["Imagem Competições"]].concat(aba(DRAGON.pacoteLocal(), "EQUIPES").filter((l) => DRAGON.slug(compDaEquipe(l)) === c.id).map((l) => l["Time Imagem"]));
-        await mudarBase((p) => {
-          p.abas["CAMPEONATOS"] = aba(p, "CAMPEONATOS").filter((l) => DRAGON.slug(nomeComp(l)) !== c.id);
-          tirarEquipes(p, (l) => DRAGON.slug(compDaEquipe(l)) === c.id);
-        });
-        await apagarEscudos(imagens);
-        ir("#/"); aviso("Competição " + c.nome + " excluída.");
-        return true;
-      }),
+      excluir: c && (() => excluirCompeticao(c)),
     });
   }
 
@@ -780,15 +808,7 @@
         aviso(e ? "Equipe atualizada e publicada." : "Equipe incluída. Agora inclua os atletas.");
       },
       rotuloExcluir: "Excluir equipe",
-      excluir: e && (async () => {
-        const n = dados.atletas.filter((a) => a.equipeChave === e.elencoChave).length;
-        const compartilhado = dados.equipes.some((x) => x.id !== e.id && x.elencoChave === e.elencoChave);
-        if (!(await DRAGON.confirmar("Excluir " + e.nome + " de " + comp.nome + "?" + (n && !compartilhado ? " Sai também o elenco (" + plural(n, "atleta", "atletas") + ")." : "") + " Não dá para desfazer.", "Excluir"))) return false;
-        await mudarBase((p) => { tirarEquipes(p, (l) => DRAGON.slug(compDaEquipe(l)) === e.competicaoId && DRAGON.slug(nomeTime(l)) === DRAGON.slug(e.nome)); });
-        await apagarEscudos([linha["Time Imagem"]]);
-        ir("#/c/" + encodeURIComponent(comp.id)); aviso(e.nome + " excluída de " + comp.nome + ".");
-        return true;
-      }),
+      excluir: e && (() => excluirEquipe(comp, e)),
     });
   }
 
@@ -1081,7 +1101,8 @@
     if (el.dataset.acao) {
       if (!ehAdmin()) return;
       const acao = el.dataset.acao, id = el.dataset.id;
-      if (acao === "incluir-competicao") formCompeticao(null);
+      if (acao === "excluir-competicao" || acao === "excluir-equipe") { if (!el.closest(".organizando")) excluirPeloCartao(acao, id); }
+      else if (acao === "incluir-competicao") formCompeticao(null);
       else if (acao === "editar-competicao") formCompeticao(dados.competicoes.find((c) => c.id === id));
       else if (acao === "incluir-equipe") formEquipe(dados.competicoes.find((c) => c.id === id), null);
       else if (acao === "editar-equipe") { const e = dados.equipes.find((x) => x.id === id); if (e) formEquipe(dados.competicoes.find((c) => c.id === e.competicaoId) || { id: e.competicaoId, nome: e.competicao }, e); }

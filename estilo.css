@@ -471,3 +471,10 @@ body { -webkit-tap-highlight-color: transparent; }
   .vis-barra { grid-column: 1 / -1; order: 5; }
   .vis-videos { padding-left: 14px; }
 }
+
+/* ---------- X de exclusão no cartão de competição e de equipe (só administrador) ---------- */
+.cartao { position: relative; }
+.cartao-x { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--suave); cursor: pointer; }
+.cartao-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.200; stroke-linecap: round; }
+.cartao-x:hover, .cartao-x:focus-visible { background: var(--rubro); color: #fff; outline: none; }
+.grade.organizando .cartao-x { display: none; }
