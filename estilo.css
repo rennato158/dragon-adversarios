@@ -378,3 +378,35 @@ dialog.confirmacao p { margin: 0 0 18px; line-height: 1.5; }
 .topo .conta-foto img { object-position: center; }
 .topo .conta-foto.fixa { cursor: default; }
 .topo .conta-foto:not(.fixa):hover, .topo .conta-foto:focus-visible { outline: 2px solid var(--rubro); outline-offset: 2px; }
+
+/* ---------- instalar o app (faixa e instruções) ---------- */
+.instalar-faixa { position: fixed; z-index: 250; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 560px;
+  display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; background: var(--painel); color: var(--texto); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.instalar-faixa img { flex: none; width: 40px; height: 40px; border-radius: 10px; }
+.instalar-txt { flex: 1; min-width: 0; line-height: 1.25; }
+.instalar-txt b { display: block; font-size: 14px; font-weight: 600; }
+.instalar-txt span { display: block; font-size: 12px; color: var(--suave); }
+.instalar-faixa .botao { flex: none; min-height: 40px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
+.instalar-fechar { flex: none; width: 36px; height: 40px; border: 0; background: none; color: var(--suave); font-size: 24px; line-height: 1; cursor: pointer; border-radius: 10px; }
+.instalar-fundo { position: fixed; inset: 0; z-index: 400; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; }
+.instalar-janela { width: min(400px, 100%); background: var(--painel); color: var(--texto); border: 1px solid var(--linha); border-radius: var(--raio); padding: 20px; }
+.instalar-janela h3 { margin: 0 0 10px; }
+.instalar-janela ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; }
+.instalar-janela p { margin: 0 0 14px; font-size: 13px; color: var(--suave); }
+.instalar-janela svg { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.instalar-janela .botao { width: 100%; justify-content: center; min-height: 44px; }
+
+/* ---------- ajustes para iPhone e aparelhos de toque ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 400px) {
+  .topo .icone { width: 36px; }
+  .topo .conta-foto { width: 30px; height: 30px; margin: 0 3px; }
+  .numeros { gap: 4px; }
+  .numeros div, .numeros .filtro-sub23 { padding: 9px 3px; }
+  .numeros span { font-size: 9px; letter-spacing: 0; }
+}
+@media (hover: none) and (pointer: coarse) {
+  /* o iPhone amplia a página ao focar campos com letra menor que 16px */
+  input, select, textarea { font-size: 16px !important; }
+}
