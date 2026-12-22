@@ -97,7 +97,7 @@ window.DRAGON = (function () {
         id: slug(equipe) + "--" + slug(nome), nome, equipe, equipeChave: chave(equipe), funcao,
         idade: idadeDe(c("Nascimento")) || parseInt(c("Idade"), 10) || 0, nascimento: c("Nascimento"),
         estaturaCm: est.cm, estatura: est.texto,
-        pe: c("Pé dominante", "Pé"), analise: c("Análise Individual", "Características Individuais"),
+        pe: c("Pé dominante", "Pé"), caracteristicas: c("Características"), analise: c("Análise Individual", "Características Individuais"),
         forte: c("Ponto forte", "Pontos Fortes"), vulneravel: c("Ponto vulnerável", "Pontos Vulneráveis"),
         ogol: c("Histórico (site oGol)", "Histórico", "oGol"), video: c("Video", "Vídeo"), sofa: c("SofaScore"),
         imagem: c("Imagem", "Foto"), ordem: parseFloat(c("Ordem")) || ordemDa(funcao), linha: i,

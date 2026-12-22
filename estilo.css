@@ -411,3 +411,21 @@ body { -webkit-tap-highlight-color: transparent; }
   input, select, textarea { font-size: 16px !important; }
 }
 @media (max-width: 480px) { .instalar-txt span { display: none; } .instalar-txt b { font-size: 15px; } }
+
+/* ---------- características do atleta (editor e ficha) ---------- */
+.caract { border: 1px solid var(--linha); border-radius: 12px; background: var(--fundo); }
+.caract summary { list-style: none; cursor: pointer; min-height: 46px; padding: 10px 40px 10px 14px; display: flex; align-items: center; position: relative; font-size: 16px; }
+.caract summary::-webkit-details-marker { display: none; }
+.caract summary::after { content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--suave); border-bottom: 2px solid var(--suave); transform: translateY(-70%) rotate(45deg); }
+.caract[open] summary::after { transform: translateY(-30%) rotate(225deg); }
+.caract-resumo.vazio { color: var(--suave); }
+.caract-lista { max-height: 300px; overflow-y: auto; padding: 0 12px 12px; border-top: 1px solid var(--linha); }
+.caract fieldset { border: 0; margin: 0; padding: 0; }
+.caract legend { padding: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); }
+.editor .caract-item { display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 4px; font-size: 15px; color: var(--texto); cursor: pointer; border-radius: 8px; }
+.editor .caract-item:hover { background: var(--painel-2); }
+.editor .caract-item input { width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; accent-color: var(--rubro); }
+.caract-ficha { margin: 14px 0 0; }
+.caract-ficha > span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); margin-bottom: 6px; }
+.caract-ficha > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.caract-ficha b { font-weight: 600; font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--rubro-fundo); color: var(--rubro-claro); border: 1px solid color-mix(in srgb, var(--rubro) 35%, transparent); }

@@ -201,6 +201,7 @@
     return '<div class="ficha-topo">' + avatar(a, 400) + '<div class="ficha-id"><h2 class="titulo">' + esc(a.nome) + '</h2><p><span class="etiqueta">' + esc(a.funcao) + "</span><span>" + esc(equipe.nome) + "</span></p>" +
       (acoes ? '<div class="ficha-acoes">' + acoes + "</div>" : "") + "</div></div>" +
       '<div class="tres">' + dado("Idade", a.idade ? a.idade + " anos" : "") + dado("Estatura", a.estatura) + dado("Pé dominante", a.pe) + "</div>" +
+      (a.caracteristicas ? '<div class="caract-ficha"><span>Características</span><div>' + lerCaracteristicas(a.caracteristicas).map((x) => "<b>" + esc(rotuloCaracteristica(x, a.funcao)) + "</b>").join("") + "</div></div>" : "") +
       conteudo;
   }
 
@@ -338,10 +339,48 @@
   let fotosT; const observarFotos = new MutationObserver(() => { clearTimeout(fotosT); fotosT = setTimeout(pintarFotos, 60); });
   observarFotos.observe(tela, { childList: true, subtree: true }); observarFotos.observe($("#resultados"), { childList: true, subtree: true });
 
+  /* ---------- características do atleta (perfil por função; guardadas como "Grupo: Característica; …") ---------- */
+  const CARACTERISTICAS = [
+    ["Goleiro", ["Reativo", "Intermediário", "Arrojado", "Pró ativo", "Líbero", "Construtor"]],
+    ["Zagueiro", ["De área", "Duelador", "Cobertura", "Controlador", "Construtor"]],
+    ["Lateral", ["Defensivo", "Ofensivo", "Construtor", "Físico", "Completo"]],
+    ["Volante/Médio", ["Posicional", "Marcador", "Box to box", "Mobilidade", "Dinâmico", "Organizador"]],
+    ["Meia", ["Articulador", "Armador", "Clássico", "Meia atacante"]],
+    ["Extremo", ["Associativo", "Driblador", "Força", "Finalizador", "Profundidade"]],
+    ["Atacante", ["Finalizador", "Referência", "Profundidade", "Mobilidade", "Pressionante", "Completo"]],
+  ];
+  const grupoDaFuncao = (f) => (/^(volante|meio)/i.test(f || "") ? "Volante/Médio" : f || "");
+  const lerCaracteristicas = (v) => String(v || "").split(";").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(":"); return i < 0 ? ["", x] : [x.slice(0, i).trim(), x.slice(i + 1).trim()]; });
+  // Na ficha: só o nome quando é da função do atleta; com o grupo entre parênteses quando é de outra função.
+  const rotuloCaracteristica = ([g, c], funcao) => (g && g !== grupoDaFuncao(funcao) ? c + " (" + g + ")" : c);
+  function campoCaracteristicasHtml(id, nome, valor, funcao) {
+    const marcadas = new Set(lerCaracteristicas(valor).map(([g, c]) => g + ": " + c));
+    const meu = grupoDaFuncao(funcao), grupos = CARACTERISTICAS.filter((g) => g[0] === meu).concat(CARACTERISTICAS.filter((g) => g[0] !== meu));
+    return '<details class="caract"><summary><span class="caract-resumo"></span></summary><div class="caract-lista">' +
+      grupos.map(([g, itens]) => '<fieldset><legend>' + esc(g) + "</legend>" + itens.map((c) => {
+        const v = g + ": " + c;
+        return '<label class="caract-item"><input type="checkbox" value="' + esc(v) + '"' + (marcadas.has(v) ? " checked" : "") + "><span>" + esc(c) + "</span></label>";
+      }).join("") + "</fieldset>").join("") +
+      '</div></details><input type="hidden" id="' + id + '" data-campo="' + esc(nome) + '" value="' + esc(valor) + '">';
+  }
+  function ligarCaracteristicas(caixa) {
+    const det = caixa.querySelector(".caract"); if (!det) return;
+    const oculto = caixa.querySelector('[data-campo="Características"]'), resumo = det.querySelector(".caract-resumo");
+    const atualizar = () => {
+      const sel = [...det.querySelectorAll("input:checked")].map((i) => i.value);
+      oculto.value = sel.join("; ");
+      const funcao = (caixa.querySelector('[data-campo="Função"]') || {}).value || "";
+      resumo.textContent = sel.length ? lerCaracteristicas(oculto.value).map((x) => rotuloCaracteristica(x, funcao)).join(", ") : "Selecionar…";
+      resumo.classList.toggle("vazio", !sel.length);
+    };
+    det.addEventListener("change", atualizar);
+    const f = caixa.querySelector('[data-campo="Função"]'); if (f) f.addEventListener("change", atualizar);
+    atualizar();
+  }
   /* ---------- edição do atleta (só administradores) ---------- */
   const CAMPOS_EDICAO = [
     ["Atleta", "Nome", "texto"], ["Função", "Função", "funcao"], ["Pé dominante", "Pé dominante", "pe"], ["Nascimento", "Nascimento (dd/mm/aaaa)", "texto"],
-    ["Estatura", "Estatura (cm)", "texto"], ["Imagem", "Foto do atleta", "foto", "larga"],
+    ["Estatura", "Estatura (cm)", "texto"], ["Características", "Características (uma ou mais)", "caract"], ["Imagem", "Foto do atleta", "foto", "larga"],
     ["Video", "Vídeo (link do YouTube ou do Google Drive)", "texto", "larga"], ["Histórico (site oGol)", "Histórico no oGol (link)", "texto", "larga"],
     ["Análise Individual", "Características individuais", "area", "larga"], ["Ponto forte", "Pontos fortes (um por linha)", "area"], ["Ponto vulnerável", "Pontos vulneráveis (um por linha)", "area"],
   ];
@@ -359,6 +398,7 @@
       if (tipo === "area") entrada = '<textarea id="' + id + '" data-campo="' + esc(nome) + '" rows="4">' + esc(v) + "</textarea>";
       else if (tipo === "funcao") entrada = '<select id="' + id + '" data-campo="' + esc(nome) + '"><option value="">—</option>' + opcoes(DRAGON.FUNCOES, v === "Sem função" ? "" : v) + "</select>";
       else if (tipo === "pe") entrada = '<select id="' + id + '" data-campo="' + esc(nome) + '"><option value="">—</option>' + opcoes(["Destro", "Canhoto", "Ambidestro"], v) + "</select>";
+      else if (tipo === "caract") entrada = campoCaracteristicasHtml(id, nome, v, atual["Função"] || a.funcao);
       else if (tipo === "foto") entrada = campoImagemHtml({ id, nome, valor: v, doc: "fotos-" + DRAGON.slug(a.equipe), prefixo: "foto:", sigla: iniciais(a.nome || "?") });
       else entrada = '<input type="text" id="' + id + '" data-campo="' + esc(nome) + '" value="' + esc(v) + '" autocomplete="off">';
       return '<div class="' + (classe || "") + '"><label for="' + id + '">' + esc(rotulo) + "</label>" + entrada + "</div>";
@@ -367,6 +407,7 @@
       '</div><p class="entrada-erro" id="editor-erro" role="alert"></p><div class="editor-rodape">' + (a.novo ? "" : '<button type="button" class="botao contorno perigo" id="editor-excluir">Excluir atleta</button>') + '<button type="button" class="botao contorno" id="editor-cancelar">Cancelar</button><button type="submit" class="botao" id="editor-salvar">Salvar e publicar</button></div></form>';
     $("#editor-cancelar").onclick = () => caixa.close();
     ligarFoto(caixa, () => (caixa.querySelector('[data-campo="Atleta"]').value + " " + equipe.nome + " jogador"));
+    ligarCaracteristicas(caixa);
     if ($("#editor-excluir")) $("#editor-excluir").onclick = () => excluirAtleta(a, equipe);
     $("#form-editor").onsubmit = (ev) => { ev.preventDefault(); salvarEdicao(a, equipe); };
     caixa.showModal();
