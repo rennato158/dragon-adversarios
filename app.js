@@ -12,6 +12,7 @@
   const IC_ARQUIVO = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>';
   const IC_CORTE = '<svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg>';
   const IC_MAIS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+  const IC_VISTAS = '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
   const IC_USUARIOS = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>';
   const IC_MOVER = '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
 
@@ -53,7 +54,7 @@
       const n = dados.equipes.filter((e) => e.competicaoId === c.id).length;
       return '<a class="cartao" href="#/c/' + encodeURIComponent(c.id) + '"><span class="arte">' + arte(c.imagem, c.nome, 400) + "</span><strong>" + esc(c.nome) + "</strong><small>" + (n ? plural(n, "equipe", "equipes") : "Sem equipes") + "</small></a>";
     }).join("");
-    tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Competições</h1>' + (ehAdmin() ? '<span class="cabecalho-lado"><a class="botao contorno mini" href="#/usuarios">' + IC_USUARIOS + 'Usuários</a><button type="button" class="botao contorno mini" data-acao="incluir-competicao">' + IC_MAIS + "Incluir competição</button></span>" : "") + "</div>" +
+    tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Competições</h1>' + (ehAdmin() ? '<span class="cabecalho-lado"><a class="botao contorno mini" href="#/visualizacoes">' + IC_VISTAS + 'Visualizações</a><a class="botao contorno mini" href="#/usuarios">' + IC_USUARIOS + 'Usuários</a><button type="button" class="botao contorno mini" data-acao="incluir-competicao">' + IC_MAIS + "Incluir competição</button></span>" : "") + "</div>" +
       (cartoes ? '<div class="grade">' + cartoes + "</div>" : '<div class="vazio">' + (estado.carregando ? "Carregando dados…" : "Nenhuma competição cadastrada ainda.") + "</div>");
   }
 
@@ -259,6 +260,8 @@
       const estreito = window.matchMedia("(max-width: 899px)").matches;
       voltar.hidden = false;
       voltar.href = partes[2] && estreito ? "#/e/" + encodeURIComponent(partes[1]) : eq ? "#/c/" + encodeURIComponent(eq.competicaoId) : "#/";
+    } else if (partes[0] === "visualizacoes" && ehAdmin()) {
+      estado.equipeNaTela = ""; DRAGON_VIS.tela(tela); voltar.hidden = false; voltar.href = "#/";
     } else if (partes[0] === "usuarios" && ehAdmin()) {
       estado.equipeNaTela = ""; telaUsuarios(); voltar.hidden = false; voltar.href = "#/";
     } else {
@@ -804,7 +807,8 @@
     const iniciaisU = iniciais(u.nome || u.email);
     return '<div class="usuario">' + avatarUsuario(u.email, u.nome) + '<span class="txt"><b>' + esc(u.nome || u.email) + "</b><span>" +
       (u.funcao ? esc(u.funcao) + " · " : "") + (u.nome ? esc(u.email) + " · " : "") + "Liberado em " + esc(dataHora(u.convidadoEm)) + (u.situacao === "conta já existia" ? " · já tinha conta" : "") + "</span></span>" +
-      '<span class="usuario-acoes"><button type="button" class="botao contorno mini" data-usuario-reenviar="' + i + '">Reenviar convite</button>' +
+      '<span class="usuario-acoes"><select class="usuario-tipo" data-usuario-tipo="' + i + '" aria-label="Grupo de ' + esc(u.nome || u.email) + '">' + DRAGON_VIS.TIPOS.map((t) => "<option" + (DRAGON_VIS.tipoDe(u) === t ? " selected" : "") + ">" + t + "</option>").join("") + "</select>" +
+      '<button type="button" class="botao contorno mini" data-usuario-reenviar="' + i + '">Reenviar convite</button>' +
       '<button type="button" class="botao contorno mini perigo" data-usuario-remover="' + i + '">Remover</button></span></div>';
   }
   function desenharUsuarios() {
@@ -909,12 +913,20 @@
     const email = b.dataset.usuarioFoto, u = usuariosAcesso.find((x) => x.email === email);
     recorteUsuario(email, u ? u.nome : "");
   });
+  document.addEventListener("change", async (ev) => {
+    const s = ev.target.closest && ev.target.closest("[data-usuario-tipo]"); if (!s || !ehAdmin()) return;
+    const u = usuariosAcesso[Number(s.dataset.usuarioTipo)]; if (!u) return;
+    const antes = u.tipo; u.tipo = s.value;
+    try { await DRAGON.gravarAcesso(usuariosAcesso); aviso((u.nome || u.email) + " agora está em " + u.tipo + "."); }
+    catch (e) { u.tipo = antes; desenharUsuarios(); aviso("Não foi possível salvar: " + e.message); }
+  });
   async function telaUsuarios() {
     tela.innerHTML = '<div class="cabecalho"><h1 class="titulo">Usuários</h1><small id="total-usuarios"></small></div>' +
       '<p class="suave usuarios-intro">Quem está nesta lista entra no app só para visualizar. A pessoa recebe um e-mail para criar a própria senha.</p>' +
       '<form class="bloco usuarios-form" id="form-usuario" autocomplete="off"><h3>Incluir usuário</h3>' +
       '<div class="usuarios-campos"><label><span>Nome</span><input type="text" id="usuario-nome" placeholder="Ex.: João Silva"></label>' +
       '<label><span>E-mail</span><input type="email" id="usuario-email" placeholder="nome@email.com" inputmode="email" autocapitalize="none" spellcheck="false"></label>' +
+      '<label><span>Grupo</span><select id="usuario-tipo">' + DRAGON_VIS.TIPOS.map((t) => "<option" + (t === "Comissão" ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label>" +
       '<button type="submit" class="botao" id="usuario-incluir">' + IC_MAIS + "Incluir e enviar convite</button></div>" +
       '<details class="usuarios-varios"><summary>Incluir vários de uma vez</summary><p class="suave">Um por linha: <b>Nome; e-mail</b> (ou só o e-mail).</p>' +
       '<textarea id="usuarios-lista" rows="5" placeholder="João Silva; joao@email.com&#10;maria@email.com"></textarea>' +
@@ -924,7 +936,7 @@
       '<div class="usuarios-previa" id="usuarios-previa" hidden></div>' +
       '<p class="entrada-erro" id="usuario-erro" role="alert"></p></form>' +
       '<h3 class="secao">Com acesso</h3><div class="lista" id="lista-usuarios"><div class="vazio">Carregando…</div></div>';
-    $("#form-usuario").onsubmit = (ev) => { ev.preventDefault(); incluirUsuarios([{ nome: $("#usuario-nome").value.trim(), email: DRAGON.normalizarEmail($("#usuario-email").value) }], $("#usuario-incluir")); };
+    $("#form-usuario").onsubmit = (ev) => { ev.preventDefault(); incluirUsuarios([{ nome: $("#usuario-nome").value.trim(), email: DRAGON.normalizarEmail($("#usuario-email").value), tipo: $("#usuario-tipo").value }], $("#usuario-incluir")); };
     $("#usuarios-incluir-varios").onclick = () => incluirUsuarios(lerLinhasUsuarios($("#usuarios-lista").value), $("#usuarios-incluir-varios"));
     $("#usuarios-importar").onclick = () => $("#usuarios-arquivo").click();
     $("#usuarios-arquivo").onchange = (ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (f) importarPlanilhaUsuarios(f); };
@@ -945,7 +957,7 @@
     try {
       for (const [i, u] of adicionar.entries()) {
         botao.textContent = adicionar.length > 1 ? "Convidando " + (i + 1) + " de " + adicionar.length + "…" : "Enviando convite…";
-        try { const s = await DRAGON.convidar(u.email); usuariosAcesso.push({ email: u.email, nome: u.nome, funcao: u.funcao || "", convidadoEm: new Date().toISOString(), situacao: s }); }
+        try { const s = await DRAGON.convidar(u.email); usuariosAcesso.push({ email: u.email, nome: u.nome, funcao: u.funcao || "", tipo: DRAGON_VIS.tipoDe(u), convidadoEm: new Date().toISOString(), situacao: s }); }
         catch (e) { falhas.push(u.email + " (" + e.message + ")"); }
         if (adicionar.length > 1) await new Promise((r) => setTimeout(r, 400));
       }
