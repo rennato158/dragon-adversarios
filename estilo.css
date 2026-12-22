@@ -478,3 +478,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .cartao-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.200; stroke-linecap: round; }
 .cartao-x:hover, .cartao-x:focus-visible { background: var(--rubro); color: #fff; outline: none; }
 .grade.organizando .cartao-x { display: none; }
+
+/* cabeçalho: os botões descem para a linha de baixo quando não cabem */
+.cabecalho { flex-wrap: wrap; }
+.cabecalho-lado { flex-wrap: wrap; justify-content: flex-end; }
