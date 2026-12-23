@@ -482,3 +482,9 @@ body { -webkit-tap-highlight-color: transparent; }
 /* cabeçalho: os botões descem para a linha de baixo quando não cabem */
 .cabecalho { flex-wrap: wrap; }
 .cabecalho-lado { flex-wrap: wrap; justify-content: flex-end; }
+
+/* aviso acima de qualquer tela (inclusive a de login) e confirmação do envio do link de senha */
+#aviso { z-index: 500; }
+.entrada-ok { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #2e9e5b; background: rgba(46, 158, 91, 0.12); color: var(--texto); font-size: 14px; line-height: 1.4; text-align: left; }
+.entrada-ok[hidden] { display: none; }
+#esqueci:disabled { opacity: 0.6; }

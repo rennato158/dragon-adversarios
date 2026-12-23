@@ -189,7 +189,7 @@ window.DRAGON = (function () {
   const conectado = () => { const f = firebase(); return !!(f.apiKey && f.projectId); };
   const urlDoc = (nome) => { const f = firebase(); return "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(f.projectId) + "/databases/(default)/documents/dragon/" + nome + "?key=" + encodeURIComponent(f.apiKey); };
 
-  const ERROS = { UNAUTHENTICATED: "Sua sessão expirou. Saia e entre de novo.", INVALID_LOGIN_CREDENTIALS: "E-mail ou senha incorretos.", INVALID_PASSWORD: "E-mail ou senha incorretos.", EMAIL_NOT_FOUND: "E-mail ou senha incorretos.", PERMISSION_DENIED: "Sua conta não tem permissão para isso.", NOT_FOUND: "Nada publicado ainda.", TOO_MANY_ATTEMPTS_TRY_LATER: "Muitas tentativas. Tente de novo em alguns minutos.", ADMIN_ONLY_OPERATION: "A criação de contas está desligada no Firebase.", INVALID_EMAIL: "E-mail inválido.", MISSING_EMAIL: "Informe o e-mail." };
+  const ERROS = { UNAUTHENTICATED: "Sua sessão expirou. Saia e entre de novo.", INVALID_LOGIN_CREDENTIALS: "E-mail ou senha incorretos.", INVALID_PASSWORD: "E-mail ou senha incorretos.", EMAIL_NOT_FOUND: "E-mail ou senha incorretos.", PERMISSION_DENIED: "Sua conta não tem permissão para isso.", NOT_FOUND: "Nada publicado ainda.", TOO_MANY_ATTEMPTS_TRY_LATER: "Muitas tentativas. Tente de novo em alguns minutos.", ADMIN_ONLY_OPERATION: "A criação de contas está desligada no Firebase.", INVALID_EMAIL: "E-mail inválido.", MISSING_EMAIL: "Informe o e-mail.", RESET_PASSWORD_EXCEED_LIMIT: "Muitos pedidos de senha para este e-mail hoje. Tente de novo mais tarde.", USER_DISABLED: "Esta conta está desativada." };
   async function pedir(url, opcoes) {
     const r = await fetch(url, opcoes);
     const j = await r.json().catch(() => ({}));

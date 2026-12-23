@@ -1166,8 +1166,15 @@
   $("#esqueci").addEventListener("click", async () => {
   const email = $("#entrada-email").value.trim(), erro = $("#entrada-erro");
   if (!email) { erro.textContent = "Digite seu e-mail acima para receber o link de nova senha."; return; }
-  try { await DRAGON.enviarDefinicaoSenha(email); erro.textContent = ""; aviso("Se o e-mail tiver acesso, você vai receber um link para criar a senha."); }
-  catch (e) { erro.textContent = "Não foi possível enviar: " + e.message; }
+  const b = $("#esqueci"), rotulo = b.textContent, nota = $("#entrada-ok");
+  erro.textContent = ""; nota.hidden = true; b.disabled = true; b.textContent = "Enviando…";
+  try {
+    await DRAGON.enviarDefinicaoSenha(email);
+    nota.textContent = "Link enviado para " + email + ". Abra o e-mail e toque no link para criar a senha. Se não aparecer em alguns minutos, olhe a caixa de spam ou lixo eletrônico.";
+    nota.hidden = false;
+  }
+  catch (e) { erro.textContent = e.message === "Failed to fetch" ? "Sem internet. Conecte-se e tente de novo." : "Não foi possível enviar: " + e.message; }
+  finally { b.disabled = false; b.textContent = rotulo; }
 });
 $("#sair").addEventListener("click", async () => {
     if (!(await DRAGON.confirmar("Sair da conta neste aparelho?", "Sair"))) return;
